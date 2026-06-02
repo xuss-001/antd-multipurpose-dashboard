@@ -1,6 +1,7 @@
 import { Modal, Form, Input, Button, Alert, Typography, Space } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { useDispatch, useSelector } from 'react-redux';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   loginUser,
   setLoginModalOpen,
@@ -19,6 +20,7 @@ interface LoginFormValues {
 
 export const LoginModal = () => {
   const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const [form] = Form.useForm();
   const { loginModalOpen, isLoading, error, isAuthenticated } = useSelector(
     (state: RootState) => state.auth
@@ -36,8 +38,9 @@ export const LoginModal = () => {
   useEffect(() => {
     if (isAuthenticated && !loginModalOpen) {
       dispatch(enableRealData());
+      queryClient.clear();
     }
-  }, [isAuthenticated, loginModalOpen, dispatch]);
+  }, [isAuthenticated, loginModalOpen, dispatch, queryClient]);
 
   const handleLogin = async (values: LoginFormValues) => {
     await dispatch(loginUser(values) as any);
