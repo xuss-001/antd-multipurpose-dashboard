@@ -14,11 +14,34 @@ import axios, {
 } from 'axios';
 import { tokenStorage } from '../auth/tokenStorage';
 import { ApiErrorResponse } from '../../types/api/generic';
-import { store } from '../../redux/store';
 import {
   convertToMockEndpoint,
   isMockOnlyEndpoint,
 } from './mockEndpointMapper';
+
+type AppStore = import('../../redux/store').store;
+
+let _store: AppStore | null = null;
+
+export function injectStore(store: AppStore) {
+  _store = store;
+}
+
+function getStore(): AppStore {
+  if (!_store) {
+    throw new Error(
+      'Redux store not injected into apiClient. Call injectStore(store) at app entry point.'
+    );
+  }
+  return _store;
+}
+
+let refreshPromise: Promise<{ accessToken: string; refreshToken: string }> | null = null;
+
+function redirectToSignIn() {
+  const basePath = import.meta.env.BASE_URL || '/';
+  window.location.href = `${basePath}auth/signin`;
+}
 
 // DEBUG: Module loaded
 console.log('[API Client] Module loaded!');
@@ -32,7 +55,6 @@ const API_BASE_URL = API_HOST.endsWith('/api/v1')
 console.log('[API Client] Configuration:', {
   API_HOST,
   API_BASE_URL,
-  storeAvailable: !!store,
 });
 
 /**
@@ -61,7 +83,7 @@ apiClient.interceptors.request.use(
     console.log('[API Client] Request URL:', config.url);
     console.log('[API Client] Request Method:', config.method);
 
-    // Get current data mode from Redux store
+    const store = getStore();
     const state = store.getState();
     const useMockData = state.dataMode?.useMockData ?? false;
 
@@ -175,40 +197,39 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
+      const refreshToken = tokenStorage.getRefreshToken();
+
+      if (!refreshToken) {
+        tokenStorage.clearAuth();
+        redirectToSignIn();
+        return Promise.reject(error);
+      }
+
+      if (!refreshPromise) {
+        refreshPromise = axios
+          .post(`${API_BASE_URL}/auth/refresh-token`, { refreshToken })
+          .then((response) => {
+            const { accessToken, refreshToken: newRefreshToken } = response.data;
+            tokenStorage.setTokens(accessToken, newRefreshToken);
+            return { accessToken, refreshToken: newRefreshToken };
+          })
+          .finally(() => {
+            refreshPromise = null;
+          });
+      }
+
       try {
-        const refreshToken = tokenStorage.getRefreshToken();
+        const { accessToken } = await refreshPromise;
 
-        if (!refreshToken) {
-          // No refresh token, logout user
-          tokenStorage.clearAuth();
-          window.location.href = '/auth/signin';
-          return Promise.reject(error);
-        }
-
-        // Try to refresh token
-        const response = await axios.post(
-          `${API_BASE_URL}/auth/refresh-token`,
-          {
-            refreshToken,
-          }
-        );
-
-        const { accessToken, refreshToken: newRefreshToken } = response.data;
-
-        // Store new tokens
-        tokenStorage.setTokens(accessToken, newRefreshToken);
-
-        // Retry original request with new token
         if (originalRequest.headers) {
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         }
 
         return apiClient(originalRequest);
       } catch (refreshError) {
-        // Refresh failed, logout user
         console.error('[Token Refresh Failed]', refreshError);
         tokenStorage.clearAuth();
-        window.location.href = '/auth/signin';
+        redirectToSignIn();
         return Promise.reject(refreshError);
       }
     }

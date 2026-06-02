@@ -5,6 +5,7 @@ import App from './App.tsx';
 import './i18n';
 import './index.css';
 import { store, persistor } from './redux/store.ts';
+import { injectStore } from './services/api/apiClient.ts';
 import { Provider } from 'react-redux';
 import { PersistGate } from 'redux-persist/integration/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,6 +16,8 @@ const gaId = import.meta.env.VITE_GA_MEASUREMENT_ID;
 if (gaId) {
   ReactGA.initialize(gaId);
 }
+
+injectStore(store);
 
 // Create a QueryClient instance
 const queryClient = new QueryClient({
