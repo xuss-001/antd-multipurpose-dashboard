@@ -7,7 +7,7 @@ import {
   clearError,
 } from '../../../redux/auth/authSlice';
 import { enableRealData } from '../../../redux/data-mode/dataModeSlice';
-import { RootState } from '../../../redux/store';
+import { RootState, AppDispatch } from '../../../redux/store';
 import { useEffect } from 'react';
 
 const { Text, Title } = Typography;
@@ -18,7 +18,7 @@ interface LoginFormValues {
 }
 
 export const LoginModal = () => {
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const [form] = Form.useForm();
   const { loginModalOpen, isLoading, error, isAuthenticated } = useSelector(
     (state: RootState) => state.auth
@@ -40,7 +40,7 @@ export const LoginModal = () => {
   }, [isAuthenticated, loginModalOpen, dispatch]);
 
   const handleLogin = async (values: LoginFormValues) => {
-    await dispatch(loginUser(values) as any);
+    await dispatch(loginUser(values));
   };
 
   const handleCancel = () => {

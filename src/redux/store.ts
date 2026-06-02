@@ -47,3 +47,6 @@ export const persistor = persistStore(store);
 
 // Type for RootState
 export type { RootState };
+
+// Type for AppDispatch
+export type AppDispatch = typeof store.dispatch;

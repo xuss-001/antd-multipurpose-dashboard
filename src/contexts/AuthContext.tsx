@@ -11,7 +11,7 @@ import {
   logoutUser,
   setUser,
 } from '../redux/auth/authSlice';
-import { RootState } from '../redux/store';
+import { RootState, AppDispatch } from '../redux/store';
 import { authService } from '../services/auth/authService';
 import {
   LoginDto,
@@ -36,7 +36,7 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { user, isAuthenticated, isLoading } = useSelector(
     (state: RootState) => state.auth
   );
@@ -46,7 +46,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
    */
   const login = useCallback(
     async (credentials: LoginDto): Promise<void> => {
-      await dispatch(loginUser(credentials) as any);
+      await dispatch(loginUser(credentials));
     },
     [dispatch]
   );
@@ -65,7 +65,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
    * Logout user - dispatches Redux action
    */
   const logout = useCallback(async (): Promise<void> => {
-    await dispatch(logoutUser() as any);
+    await dispatch(logoutUser());
   }, [dispatch]);
 
   /**

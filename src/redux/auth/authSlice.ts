@@ -16,22 +16,9 @@ export interface AuthState {
   loginModalOpen: boolean;
 }
 
-// Dummy user data
-const DUMMY_USER: UserProfileDto = {
-  id: 'demo-user-123',
-  email: 'demo@example.com',
-  firstName: 'Demo',
-  lastName: 'User',
-  roles: ['admin'],
-  avatarUrl: 'https://i.pravatar.cc/150?img=1',
-  createdAt: new Date().toISOString(),
-};
-
-const DUMMY_TOKEN = 'dummy-jwt-token-mock-mode';
-
 const initialState: AuthState = {
   user: tokenStorage.isAuthenticated()
-    ? (tokenStorage.getUser() as User)
+    ? (tokenStorage.getUser() as UserProfileDto)
     : null,
   token: tokenStorage.getAccessToken(),
   isAuthenticated: tokenStorage.isAuthenticated(),
