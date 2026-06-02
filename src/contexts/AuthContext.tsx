@@ -1,22 +1,23 @@
 /**
  * Authentication Context
  * Provides authentication state and methods throughout the application
+ * This is a thin wrapper around Redux auth state to ensure single source of truth
  */
 
-import React, {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-} from 'react';
+import React, { createContext, useContext, useCallback } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  loginUser,
+  logoutUser,
+  setUser,
+} from '../redux/auth/authSlice';
+import { RootState } from '../redux/store';
 import { authService } from '../services/auth/authService';
-import { tokenStorage } from '../services/auth/tokenStorage';
 import {
   LoginDto,
   RegisterDto,
   UserProfileDto,
-} from '../types/api/auth.types.ts';
+} from '../types/api/auth.types';
 
 interface AuthContextType {
   user: UserProfileDto | null;
@@ -35,90 +36,51 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<UserProfileDto | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Initialize auth state from storage on mount
-  useEffect(() => {
-    const initializeAuth = () => {
-      try {
-        const isAuth = authService.isAuthenticated();
-        if (isAuth) {
-          const storedUser = authService.getCurrentUser();
-          setUser(storedUser);
-        }
-      } catch (error) {
-        console.error('Failed to initialize auth:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    initializeAuth();
-  }, []);
+  const dispatch = useDispatch();
+  const { user, isAuthenticated, isLoading } = useSelector(
+    (state: RootState) => state.auth
+  );
 
   /**
-   * Login user
+   * Login user - dispatches Redux action
    */
-  const login = useCallback(async (credentials: LoginDto): Promise<void> => {
-    setIsLoading(true);
-    try {
-      const response = await authService.login(credentials);
-      setUser(response.user);
-    } catch (error) {
-      console.error('Login failed:', error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  const login = useCallback(
+    async (credentials: LoginDto): Promise<void> => {
+      await dispatch(loginUser(credentials) as any);
+    },
+    [dispatch]
+  );
 
   /**
    * Register new user
    */
-  const register = useCallback(async (userData: RegisterDto): Promise<void> => {
-    setIsLoading(true);
-    try {
+  const register = useCallback(
+    async (userData: RegisterDto): Promise<void> => {
       await authService.register(userData);
-      // After successful registration, you might want to auto-login
-      // or redirect to login page
-    } catch (error) {
-      console.error('Registration failed:', error);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
   /**
-   * Logout user
+   * Logout user - dispatches Redux action
    */
   const logout = useCallback(async (): Promise<void> => {
-    setIsLoading(true);
-    try {
-      await authService.logout();
-      setUser(null);
-    } catch (error) {
-      console.error('Logout failed:', error);
-      // Still clear user even if API call fails
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+    await dispatch(logoutUser() as any);
+  }, [dispatch]);
 
   /**
-   * Update user profile data
+   * Update user profile data - dispatches Redux action
    */
-  const updateUser = useCallback((updatedUser: UserProfileDto): void => {
-    setUser(updatedUser);
-    // Update in storage as well
-    tokenStorage.setUser(updatedUser);
-  }, []);
+  const updateUser = useCallback(
+    (updatedUser: UserProfileDto): void => {
+      dispatch(setUser(updatedUser));
+    },
+    [dispatch]
+  );
 
   const value: AuthContextType = {
     user,
-    isAuthenticated: !!user,
+    isAuthenticated,
     isLoading,
     login,
     register,

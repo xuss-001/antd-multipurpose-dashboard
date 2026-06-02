@@ -21,7 +21,7 @@ const DUMMY_USER = {
   firstName: 'Demo',
   lastName: 'User',
   roles: ['admin'],
-  avatar: 'https://i.pravatar.cc/150?img=1',
+  avatarUrl: 'https://i.pravatar.cc/150?img=1',
   createdAt: new Date().toISOString(),
 };
 

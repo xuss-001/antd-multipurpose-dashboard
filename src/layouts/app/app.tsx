@@ -47,9 +47,9 @@ import {
 } from '../../components';
 import { PATH_LANDING, PATH_USER_PROFILE } from '../../constants';
 import { useSelector, useDispatch } from 'react-redux';
-import { logoutUser } from '../../redux/auth/authSlice';
 import { enableMockData } from '../../redux/data-mode/dataModeSlice';
 import { RootState } from '../../redux/store.ts';
+import { useAuth } from '../../hooks';
 import { useDesignStyle } from '../../hooks/useDesignStyle';
 const { Content } = Layout;
 
@@ -72,9 +72,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const navigate = useNavigate();
   const floatBtnRef = useRef(null);
   const dispatch = useDispatch();
-  const { user, isAuthenticated } = useSelector(
-    (state: RootState) => state.auth
-  );
+  const { user, isAuthenticated, logout } = useAuth();
   const { tokens, styleName } = useDesignStyle();
 
   const handleLogout = async () => {
@@ -83,11 +81,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       content: 'signing you out',
     });
 
-    // If authenticated, logout from API
-    if (isAuthenticated && user?.email) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      await dispatch(logoutUser(user.email) as any);
-    }
+    // Logout using auth context (which syncs with Redux)
+    await logout();
 
     // Switch back to mock data mode
     dispatch(enableMockData());
@@ -419,7 +414,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       strong
                       style={{ fontSize: 13, lineHeight: 1 }}
                     >
-                      {user?.userName || user?.email?.split('@')[0] || 'Admin'}
+                      {user?.firstName && user?.lastName
+                        ? `${user.firstName} ${user.lastName}`
+                        : user?.email?.split('@')[0] || 'Admin'}
                     </Typography.Text>
                   )}
                 </Flex>
